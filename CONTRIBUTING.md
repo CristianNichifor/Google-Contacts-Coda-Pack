@@ -74,3 +74,26 @@ and merge separately; merging is not publishing.
 Preserve the read-only treatment of Other Contacts, contact group restrictions,
 deleted-row handling, and per-row update failures. Changes to writes must retain
 etag conflict behavior and avoid changing fields outside the requested update.
+
+## Validation candidates
+
+On dev pushes and manual runs on dev, `release-candidate.yml` checks the
+event commit with read-only repository permissions. After the checks,
+`scripts/package-candidate.sh` runs the SDK build and archives only
+`bundle.js` and `metadata.json`. Source maps stay outside the archive.
+This is a validation build. The SDK upload and release process stays separate.
+
+The Actions artifact `candidate-<sha>-<run_id>-<run_attempt>` contains
+`candidate.tar.gz` and a separate `candidate.json` with its SHA-256 digest.
+Verify the exact repository, dev ref, commit, run, attempt and successful
+checks independently before relying on the digest. The validation label
+records the intended gate. It grants no release or deployment authority.
+
+After running the checks above, reproduce packaging in a clean Linux checkout
+with GNU tar, gzip, jq and sha256sum. The run numbers here are synthetic.
+
+```sh
+RUNNER_TEMP="$(mktemp -d)" GITHUB_REPOSITORY=CristianNichifor/Google-Contacts-Coda-Pack \
+GITHUB_REF=refs/heads/dev GITHUB_SHA="$(git rev-parse HEAD)" \
+GITHUB_RUN_ID=1 GITHUB_RUN_ATTEMPT=1 bash scripts/package-candidate.sh
+```
